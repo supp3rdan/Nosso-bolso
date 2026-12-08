@@ -74,6 +74,8 @@ export const debtFormSchema = z.object({
   charges: money("Juros e encargos", { allowZero: true }),
   creditor: z.string().trim().max(120).optional().default(""),
   responsibleUserId: uuid,
+  // Vazio = credor de fora (texto em `creditor`); preenchido = um membro da família recebe.
+  creditorUserId: z.union([z.literal(""), uuid]).optional().default(""),
   participants: z.array(uuid).min(1, "Escolha pelo menos uma pessoa para dividir."),
   splitMethod: z.enum(["equal", "amount", "percent"]),
   installmentCount: z.coerce.number().int("Número de parcelas inválido.").min(1, "Mínimo de 1 parcela.").max(360, "Máximo de 360 parcelas."),

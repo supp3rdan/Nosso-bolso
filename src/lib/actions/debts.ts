@@ -28,6 +28,7 @@ export async function createDebt(_: ActionState, form: FormData): Promise<Action
     principal: form.get("principal") ?? "",
     charges: form.get("charges") ?? "",
     creditor: form.get("creditor") ?? "",
+    creditorUserId: form.get("creditorType") === "member" ? form.get("creditorUserId") ?? "" : "",
     responsibleUserId: form.get("responsibleUserId"),
     participants: form.getAll("participants").map(String),
     splitMethod: form.get("splitMethod"),
@@ -41,12 +42,25 @@ export async function createDebt(_: ActionState, form: FormData): Promise<Action
   });
   if (!parsed.success) return { fieldErrors: zodFieldErrors(parsed.error.issues), message: "Confira os campos destacados." };
   const input = parsed.data;
+  if (input.creditorUserId) {
+    input.responsibleUserId = input.creditorUserId;
+    if (input.participants.includes(input.creditorUserId)) {
+      return {
+        fieldErrors: { participants: "Quem recebe não pode estar entre quem deve. Desmarque essa pessoa na divisão." },
+        message: "Confira os campos destacados.",
+      };
+    }
+  }
 
   const { supabase, family, user } = await requireFamily(input.familyId);
   // Privacidade: a dívida só é visível para os envolvidos (o banco também confere).
   if (input.responsibleUserId !== user.id && !input.participants.includes(user.id)) {
     return {
-      fieldErrors: { participants: "Inclua você na divisão ou como quem faz o pagamento: só as pessoas envolvidas veem a dívida." },
+      fieldErrors: {
+        participants: input.creditorUserId
+          ? "Inclua você entre quem deve ou como quem recebe: só as pessoas envolvidas veem a dívida."
+          : "Inclua você na divisão ou como quem faz o pagamento: só as pessoas envolvidas veem a dívida.",
+      },
       message: "Confira os campos destacados.",
     };
   }

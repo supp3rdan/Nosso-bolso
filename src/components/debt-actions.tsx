@@ -104,7 +104,7 @@ export function ReviewButtons({ familyId, debtId, paymentId, canConfirm, canDisp
   );
 }
 
-export function EditDetailsForm(props: { familyId: string; debtId: string; description: string; category: string; creditor: string; notes: string }) {
+export function EditDetailsForm(props: { familyId: string; debtId: string; description: string; category: string; creditor: string; notes: string; memberCreditor?: boolean }) {
   const [state, action] = useActionState(updateDebtDetails, initial);
   const [v, setV] = useState({ description: props.description, category: props.category, creditor: props.creditor, notes: props.notes });
   const e = state.fieldErrors ?? {};
@@ -121,9 +121,11 @@ export function EditDetailsForm(props: { familyId: string; debtId: string; descr
           {Object.entries(CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </Field>
-      <Field label="Credor" name="creditor">
-        <input value={v.creditor} maxLength={120} onChange={(ev) => setV({ ...v, creditor: ev.target.value })} {...a11y("creditor")} />
-      </Field>
+      {!props.memberCreditor && (
+        <Field label="Credor" name="creditor">
+          <input value={v.creditor} maxLength={120} onChange={(ev) => setV({ ...v, creditor: ev.target.value })} {...a11y("creditor")} />
+        </Field>
+      )}
       <Field label="Observações" name="notes">
         <textarea value={v.notes} maxLength={2000} onChange={(ev) => setV({ ...v, notes: ev.target.value })} {...a11y("notes")} />
       </Field>

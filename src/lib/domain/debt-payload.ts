@@ -9,6 +9,8 @@ export interface DebtDraft {
   principal: number; // centavos
   charges: number; // centavos
   creditor: string;
+  /** Membro da família que recebe (dívida entre membros). Vazio = credor de fora. */
+  creditorUserId?: string;
   responsibleUserId: string;
   participants: string[];
   splitMethod: SplitMethod;
@@ -61,8 +63,10 @@ export function toRpcPayload(draft: DebtDraft, built: ReturnType<typeof buildDeb
     category: draft.category,
     principal_cents: draft.principal,
     charges_cents: draft.charges,
-    creditor: draft.creditor || null,
-    responsible_user_id: draft.responsibleUserId,
+    creditor: draft.creditorUserId ? null : draft.creditor || null,
+    creditor_user_id: draft.creditorUserId || null,
+    // Em dívida entre membros, quem recebe é também quem confirma os pagamentos.
+    responsible_user_id: draft.creditorUserId || draft.responsibleUserId,
     split_method: draft.splitMethod,
     installment_count: built.installments.length,
     periodicity: draft.periodicity,

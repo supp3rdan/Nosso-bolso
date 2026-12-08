@@ -27,6 +27,7 @@ export interface DebtRow {
   principal_cents: number;
   charges_cents: number;
   creditor: string | null;
+  creditor_user_id: string | null;
   responsible_user_id: string;
   split_method: "equal" | "amount" | "percent";
   installment_count: number;
@@ -253,3 +254,4 @@ export function categoryMonthly(debts: DebtView[], monthKeys: string[]) {
   for (const [c, m] of acc) out[c] = monthKeys.map((month) => ({ month, cents: m.get(month) ?? 0 }));
   return out;
 }
+

@@ -30,6 +30,10 @@ export function DebtForm({ familyId, members, currentUserId, today, insightsEnab
   const [creditor, setCreditor] = useState("");
   const [notes, setNotes] = useState("");
   const [responsible, setResponsible] = useState(currentUserId);
+  const [creditorType, setCreditorType] = useState<"external" | "member">("external");
+  const others = members.filter((m) => m.userId !== currentUserId);
+  const [creditorUser, setCreditorUser] = useState(others[0]?.userId ?? currentUserId);
+  const memberCreditor = creditorType === "member" ? creditorUser : "";
   const [participants, setParticipants] = useState<string[]>([currentUserId]);
   const [method, setMethod] = useState<SplitMethod>("equal");
   const [shares, setShares] = useState<Record<string, string>>({});
@@ -66,11 +70,12 @@ export function DebtForm({ familyId, members, currentUserId, today, insightsEnab
     if (p === null || p <= 0) return { error: "Digite o valor para ver a divisão." };
     if (c === null || c < 0) return { error: "Juros e encargos: digite um valor como 25,00 ou deixe em branco." };
     try {
-      const ordered = members.map((m) => m.userId).filter((id) => participants.includes(id));
+      const ordered = members.map((m) => m.userId).filter((id) => participants.includes(id) && id !== memberCreditor);
       return {
         built: buildDebt(
           {
-            familyId, description, category, principal: p, charges: c, creditor, responsibleUserId: responsible,
+            familyId, description, category, principal: p, charges: c, creditor, creditorUserId: memberCreditor,
+            responsibleUserId: memberCreditor || responsible,
             participants: ordered, splitMethod: method, installmentCount: Number(count) || 0, periodicity,
             firstDueDate: firstDue, notes, shares, percents,
           },
@@ -80,7 +85,7 @@ export function DebtForm({ familyId, members, currentUserId, today, insightsEnab
     } catch (err) {
       return { error: (err as Error).message };
     }
-  }, [principal, charges, participants, method, shares, percents, count, periodicity, firstDue, members, names, familyId, description, category, creditor, responsible, notes]);
+  }, [principal, charges, participants, method, shares, percents, count, periodicity, firstDue, members, names, familyId, description, category, creditor, responsible, notes, memberCreditor]);
 
   const toggle = (id: string) =>
     setParticipants((ps) => (ps.includes(id) ? ps.filter((x) => x !== id) : [...ps, id]));
@@ -130,27 +135,55 @@ export function DebtForm({ familyId, members, currentUserId, today, insightsEnab
             <input inputMode="decimal" className="money-input" value={charges} onChange={(ev) => setCharges(ev.target.value)} placeholder="0,00" {...a11y("charges", e.charges, true)} />
           </Field>
         </div>
-        <Field label="Credor (opcional)" name="creditor" hint="Para quem se deve: banco, loja, pessoa.">
-          <input type="text" maxLength={120} value={creditor} onChange={(ev) => setCreditor(ev.target.value)} {...a11y("creditor", undefined, true)} />
-        </Field>
-        <Field label="Quem faz o pagamento ao credor" name="responsibleUserId" error={e.responsibleUserId}>
-          <select value={responsible} onChange={(ev) => setResponsible(ev.target.value)} {...a11y("responsibleUserId", e.responsibleUserId)}>
-            {members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
-          </select>
-        </Field>
+        <fieldset>
+          <legend>Para quem se deve</legend>
+          <label className="check">
+            <input type="radio" name="creditorType" value="external" checked={creditorType === "external"} onChange={() => setCreditorType("external")} />
+            <span>Alguém de fora da família (banco, loja, aluguel...)</span>
+          </label>
+          <label className="check">
+            <input type="radio" name="creditorType" value="member" checked={creditorType === "member"} onChange={() => setCreditorType("member")} disabled={members.length < 2} />
+            <span>Um membro da família{members.length < 2 ? " (convide alguém primeiro)" : ""}</span>
+          </label>
+        </fieldset>
+        {creditorType === "member" ? (
+          <>
+            <Field label="Quem recebe" name="creditorUserId" error={e.creditorUserId} hint="Essa pessoa recebe os pagamentos e confirma quando chegarem.">
+              <select value={creditorUser} onChange={(ev) => setCreditorUser(ev.target.value)} {...a11y("creditorUserId", e.creditorUserId)}>
+                {members.map((m) => <option key={m.userId} value={m.userId}>{m.name}{m.userId === currentUserId ? " (você)" : ""}</option>)}
+              </select>
+            </Field>
+            <input type="hidden" name="responsibleUserId" value={creditorUser} />
+          </>
+        ) : (
+          <>
+            <Field label="Credor (opcional)" name="creditor" hint="Para quem se deve: banco, loja, pessoa de fora.">
+              <input type="text" maxLength={120} value={creditor} onChange={(ev) => setCreditor(ev.target.value)} {...a11y("creditor", undefined, true)} />
+            </Field>
+            <Field label="Quem faz o pagamento ao credor" name="responsibleUserId" error={e.responsibleUserId}>
+              <select value={responsible} onChange={(ev) => setResponsible(ev.target.value)} {...a11y("responsibleUserId", e.responsibleUserId)}>
+                {members.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
+              </select>
+            </Field>
+          </>
+        )}
       </section>
 
       <section className="panel" aria-labelledby="sec-divisao" style={{ marginBottom: 16 }}>
         <h2 id="sec-divisao">Como dividir</h2>
         <fieldset>
-          <legend>Quem participa</legend>
-          {members.map((m) => (
+          <legend>{creditorType === "member" ? "Quem deve" : "Quem participa"}</legend>
+          {members.filter((m) => m.userId !== memberCreditor).map((m) => (
             <label key={m.userId} className="check">
               <input type="checkbox" name="participants" value={m.userId} checked={participants.includes(m.userId)} onChange={() => toggle(m.userId)} />
               <span>{m.name}{m.userId === currentUserId ? " (você)" : ""}</span>
             </label>
           ))}
-          <p className="hint">Só quem participa e quem faz o pagamento ao credor veem esta dívida. Os demais membros da família não a veem.</p>
+          <p className="hint">
+            {creditorType === "member"
+              ? "Só quem deve e quem recebe veem esta dívida. Os demais membros da família não a veem."
+              : "Só quem participa e quem faz o pagamento ao credor veem esta dívida. Os demais membros da família não a veem."}
+          </p>
           {e.participants && <p className="error">{e.participants}</p>}
         </fieldset>
         <fieldset>
@@ -166,7 +199,7 @@ export function DebtForm({ familyId, members, currentUserId, today, insightsEnab
         </fieldset>
         {method !== "equal" && (
           <div className="inline">
-            {members.filter((m) => participants.includes(m.userId)).map((m) =>
+            {members.filter((m) => participants.includes(m.userId) && m.userId !== memberCreditor).map((m) =>
               method === "amount" ? (
                 <Field key={m.userId} label={`${m.name} (R$)`} name={`share_${m.userId}`}>
                   <input inputMode="decimal" className="money-input" id={`share_${m.userId}`} name={`share_${m.userId}`} value={shares[m.userId] ?? ""} onChange={(ev) => setShares({ ...shares, [m.userId]: ev.target.value })} placeholder="0,00" />

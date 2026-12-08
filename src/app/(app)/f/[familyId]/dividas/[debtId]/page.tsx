@@ -24,7 +24,18 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { debt, state, payments, balances, participants } = view;
   const base = `/f/${family.id}`;
   const name = (id: string) => members.find((m) => m.userId === id)?.name ?? "Pessoa removida";
-  const canManage = isAdmin || debt.created_by === user.id;
+  const isMemberCreditor = !!debt.creditor_user_id && debt.creditor_user_id === user.id;
+  // Dívida entre membros: só quem recebe gerencia. Credor de fora: admin ou quem criou.
+  const canManage = debt.creditor_user_id ? isMemberCreditor : isAdmin || debt.created_by === user.id;
+  const canCancel = debt.creditor_user_id ? isMemberCreditor : isAdmin;
+  // Quem pode constar como pagador: envolvidos na dívida (e nunca quem recebe, em dívida entre membros).
+  const payers = members
+    .filter((m) =>
+      debt.creditor_user_id
+        ? m.userId !== debt.creditor_user_id && view.participants.some((p) => p.user_id === m.userId)
+        : m.userId === debt.responsible_user_id || view.participants.some((p) => p.user_id === m.userId),
+    )
+    .map((m) => ({ userId: m.userId, name: m.name }));
   const canceled = state.status === "canceled";
 
   const [{ data: audit }, { data: attachments }] = await Promise.all([
@@ -59,7 +70,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         </div>
         <p className="muted">
           {categoryLabel(debt.category)}
-          {debt.creditor ? ` · credor: ${debt.creditor}` : ""} · quem paga o credor: {name(debt.responsible_user_id)} · registrada por {name(debt.created_by)} em {formatDateBR(view.createdOn)}
+          {debt.creditor_user_id
+            ? ` · quem recebe: ${name(debt.creditor_user_id)} (membro da família)`
+            : `${debt.creditor ? ` · credor: ${debt.creditor}` : ""} · quem paga o credor: ${name(debt.responsible_user_id)}`}{" "}· registrada por {name(debt.created_by)} em {formatDateBR(view.createdOn)}
         </p>
         {canceled && <Notice kind="info"><p>Cancelada: {debt.cancel_reason}</p></Notice>}
       </div>
@@ -112,7 +125,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               familyId={family.id}
               debtId={debt.id}
               totalCents={state.totalCents}
-              members={members.map((m) => ({ userId: m.userId, name: m.name }))}
+              members={members.filter((m) => m.userId !== debt.creditor_user_id).map((m) => ({ userId: m.userId, name: m.name }))}
               current={participants.map((p) => ({ userId: p.user_id, shareCents: p.share_cents, percentBp: p.percent_bp }))}
               method={debt.split_method}
             />
@@ -153,8 +166,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <PaymentForm
               familyId={family.id}
               debtId={debt.id}
-              members={members.map((m) => ({ userId: m.userId, name: m.name }))}
-              defaultPayer={user.id}
+              members={payers}
+              defaultPayer={payers.some((p) => p.userId === user.id) ? user.id : (payers[0]?.userId ?? user.id)}
               remainingCents={state.remainingCents}
               today={today}
               installments={openInstallments.map((i) => ({
@@ -190,7 +203,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                     familyId={family.id}
                     debtId={debt.id}
                     paymentId={p.id}
-                    canConfirm={(p.status === "registered" || p.status === "disputed") && (isAdmin || (user.id === debt.responsible_user_id && user.id !== p.payer_id && user.id !== p.created_by))}
+                    canConfirm={(p.status === "registered" || p.status === "disputed") && (debt.creditor_user_id ? isMemberCreditor : isAdmin || (user.id === debt.responsible_user_id && user.id !== p.payer_id && user.id !== p.created_by))}
                     canDispute={(p.status === "registered" || p.status === "confirmed") && user.id !== p.created_by}
                     canReverse={isAdmin && p.status !== "reversed"}
                   />
@@ -215,13 +228,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           {!canceled && <AttachmentForm familyId={family.id} debtId={debt.id} />}
           {canManage && (
             <details className="disclosure" style={{ marginTop: 12 }}>
-              <summary>Editar descrição, categoria e credor</summary>
-              <EditDetailsForm familyId={family.id} debtId={debt.id} description={debt.description} category={debt.category} creditor={debt.creditor ?? ""} notes={debt.notes ?? ""} />
+              <summary>{debt.creditor_user_id ? "Editar descrição e categoria" : "Editar descrição, categoria e credor"}</summary>
+              <EditDetailsForm familyId={family.id} debtId={debt.id} description={debt.description} category={debt.category} creditor={debt.creditor ?? ""} notes={debt.notes ?? ""} memberCreditor={!!debt.creditor_user_id} />
             </details>
           )}
-          {isAdmin && !canceled && (
+          {canCancel && !canceled && (
             <details className="disclosure" style={{ marginTop: 12 }}>
-              <summary>Cancelar esta dívida</summary>
+              <summary>{isMemberCreditor ? "Cancelar ou perdoar esta dívida" : "Cancelar esta dívida"}</summary>
               <CancelDebtForm familyId={family.id} debtId={debt.id} />
             </details>
           )}

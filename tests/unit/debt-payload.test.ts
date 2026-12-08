@@ -46,3 +46,17 @@ describe("montagem da dívida", () => {
     expect(buildDebt({ ...base, periodicity: "once", installmentCount: 5 }).installments).toHaveLength(1);
   });
 });
+
+describe("toRpcPayload com credor membro", () => {
+  it("envia creditor_user_id e usa quem recebe como responsável", () => {
+    const draft = {
+      familyId: "f", description: "Empréstimo", category: "outros", principal: 10000, charges: 0, creditor: "ignorado",
+      creditorUserId: "b", responsibleUserId: "a", participants: ["a"], splitMethod: "equal" as const, installmentCount: 1,
+      periodicity: "once" as const, firstDueDate: "2026-12-20", notes: "", shares: {}, percents: {},
+    };
+    const p = toRpcPayload(draft, buildDebt(draft));
+    expect(p.creditor_user_id).toBe("b");
+    expect(p.responsible_user_id).toBe("b");
+    expect(p.creditor).toBeNull();
+  });
+});

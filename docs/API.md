@@ -63,6 +63,7 @@ Chame com `supabase.rpc(nome, parâmetros)`. Erros de regra de negócio vêm com
   "principal_cents": 30000,
   "charges_cents": 0,
   "creditor": "Assistência X",
+  "creditor_user_id": null,          // ou o id de um membro que recebe (dívida entre membros)
   "responsible_user_id": "uuid",
   "split_method": "equal",
   "installment_count": 3,
@@ -79,14 +80,14 @@ O banco recusa se: alguém não for membro; a soma das partes ou das parcelas n�
 |---|---|---|
 | `update_debt_split(p_debt_id, p_split_method, p_participants)` | admin ou quem criou | Refaz a divisão (quem sai fica com parte 0, para manter o histórico) |
 | `update_debt_details(p_debt_id, p_description, p_category, p_creditor, p_notes)` | admin ou quem criou | Edita dados descritivos |
-| `cancel_debt(p_debt_id, p_reason)` | admin | Cancelamento lógico com motivo obrigatório |
+| `cancel_debt(p_debt_id, p_reason)` | admin envolvido; em dívida entre membros, só quem recebe | Cancelamento lógico (ou perdão) com motivo obrigatório |
 
 ### Pagamentos
 
 | Função | Permissão | Descrição |
 |---|---|---|
 | `register_payment(p_debt_id, p_payer_id, p_amount_cents, p_paid_at, p_installment_id?, p_note?)` → `uuid` | membro | Trava a dívida, recusa valor acima do saldo, data futura, dívida cancelada; avisa os envolvidos |
-| `review_payment(p_payment_id, p_status, p_note?)` | ver abaixo | `confirmed`: responsável pela dívida (que não seja quem pagou/registrou) ou admin. `disputed`: qualquer membro exceto quem registrou, com motivo. `reversed`: só admin, com motivo |
+| `review_payment(p_payment_id, p_status, p_note?)` | ver abaixo | `confirmed`: responsável pela dívida (que não seja quem pagou/registrou) ou admin; em dívida entre membros, **só quem recebe**. `disputed`: qualquer membro exceto quem registrou, com motivo. `reversed`: só admin, com motivo |
 
 ### Sistema e LGPD
 

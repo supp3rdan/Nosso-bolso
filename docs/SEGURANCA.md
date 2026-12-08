@@ -31,6 +31,7 @@ Cada dívida só é visível para as pessoas **envolvidas**: quem faz o pagament
 - Quem cria a dívida precisa estar envolvido (gatilho `debt_creator_involved`); quem paga também (gatilho `payment_payer_involved`).
 - Painel, relatórios, exportações e sugestões leem pelo cliente do usuário, então mostram só as dívidas que ele vê. O cron (chave de serviço) só avisa os envolvidos.
 - Testes: `tests/db/privacy.test.ts`.
+- **Dívidas entre membros** (`creditor_user_id`): quem recebe é o `responsible_user_id`, logo já é envolvido. Só ele confirma pagamentos, altera a divisão e cancela; ser administrador não basta (evita que um admin devedor confirme o próprio pagamento). Testes: `tests/db/member-debts.test.ts`.
 
 ## Como os testes provam o isolamento
 

@@ -11,6 +11,7 @@ Banco: PostgreSQL no Supabase. Migrações em `supabase/migrations/` (aplicadas 
 | `20261208000500_grants.sql` | Permissões explícitas nas tabelas (projetos Supabase recentes não as concedem automaticamente) |
 | `20261208000600_debt_privacy.sql` | Cada dívida visível só para os envolvidos (`is_debt_involved`); criador e pagador precisam estar envolvidos |
 | `20261208000700_debt_privacy_storage.sql` | Anexos no Storage seguem a mesma regra |
+| `20261208000800_member_creditor.sql` | Dívidas entre membros (`creditor_user_id`): quem recebe confirma, altera a divisão e cancela; não pode estar entre quem deve nem pagar a si mesmo |
 
 ## Regras gerais
 
@@ -47,7 +48,7 @@ erDiagram
 | `families` | A família | `insights_enabled` liga/desliga sugestões automáticas. |
 | `family_members` | Quem participa e com qual papel | PK `(family_id, user_id)`; papel `admin` ou `member`; a família nunca fica sem admin. |
 | `family_invitations` | Convites por e-mail ou link | Guarda só o **hash SHA-256** do token; expira em 7 dias; estados `pending/accepted/declined/revoked`. |
-| `debts` | Dívida/despesa | `principal_cents` + `charges_cents` (juros/multas) = total; `split_method` (`equal/amount/percent`), `periodicity`, `installment_count`, `responsible_user_id` (quem paga o credor), `canceled_at`. |
+| `debts` | Dívida/despesa | `principal_cents` + `charges_cents` (juros/multas) = total; `split_method` (`equal/amount/percent`), `periodicity`, `installment_count`, `responsible_user_id` (quem paga o credor), `creditor` (credor de fora, texto) **ou** `creditor_user_id` (membro que recebe; nesse caso é também o `responsible_user_id`), `canceled_at`. |
 | `debt_participants` | Parte de cada pessoa | `share_cents` (soma = total, conferida no banco); `percent_bp` em pontos-base (10000 = 100%). |
 | `installments` | Parcelas | `unique(debt_id, number)`; soma = total (conferida no banco). |
 | `payments` | Pagamentos totais ou parciais | `status`: `registered` e `confirmed` contam no saldo; `disputed` e `reversed` não. Nunca ultrapassam o total (verificado com a dívida travada `FOR UPDATE`). |

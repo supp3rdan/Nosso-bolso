@@ -3,6 +3,7 @@ import { MonthlyBars } from "@/components/bar-chart";
 import { DebtBadge, Empty, EstimatedBadge, Money, Notice } from "@/components/ui";
 import { requireFamily } from "@/lib/auth";
 import { categoryMonthly, loadFamilyData, monthlyHistory, summarize } from "@/lib/data/family";
+import { memberLedger } from "@/lib/domain/ledger";
 import { formatDateBR, monthKey } from "@/lib/domain/dates";
 import { detectLatePattern, detectSpendingAnomalies } from "@/lib/insights/anomalies";
 import { forecastNextMonth, nextMonthKey } from "@/lib/insights/forecast";
@@ -16,7 +17,13 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   const sp = await searchParams;
   const { supabase, family, user, profile, isAdmin } = await requireFamily(familyId);
   const { debts, members, today } = await loadFamilyData(supabase, family.id, profile.timezone);
-  const s = summarize(debts, members, today);
+  // Dívidas em que eu sou quem recebe não entram no "saldo a pagar": aparecem em "Entre vocês".
+  const s = summarize(debts.filter((d) => d.debt.creditor_user_id !== user.id), members, today);
+  const sAll = summarize(debts, members, today);
+  const ledger = memberLedger(
+    debts.map((d) => ({ creditorUserId: d.debt.creditor_user_id, canceled: d.state.status === "canceled", balances: d.balances })),
+    user.id,
+  );
   const history = monthlyHistory(debts, 6, today);
   const base = `/f/${family.id}`;
   const name = (id: string) => members.find((m) => m.userId === id)?.name ?? "Pessoa removida";
@@ -105,7 +112,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
 
       <section className="hero" aria-labelledby="saldo">
         <div>
-          <div className="hero-label" id="saldo">Saldo restante das dívidas em que você está</div>
+          <div className="hero-label" id="saldo">Saldo restante das dívidas que você divide ou paga</div>
           <div className="hero-value money"><Money cents={s.remainingCents} /></div>
           <div className="progress" role="img" aria-label={`${Math.round(paidPct)}% do total já foi pago; ${Math.round(overPct)}% está atrasado.`}>
             <span className="p-paid" style={{ width: `${paidPct}%` }} />
@@ -139,12 +146,40 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
               <li key={u.installment.id}>
                 <div className="row-main">
                   <Link className="title" href={`${base}/dividas/${u.debt.id}`}>{u.debt.description}</Link>
-                  <div className="meta">Parcela {u.installment.number} · venceu em {formatDateBR(u.installment.dueDate)} · responsável: {name(u.debt.responsible_user_id)}</div>
+                  <div className="meta">Parcela {u.installment.number} · venceu em {formatDateBR(u.installment.dueDate)} · {u.debt.creditor_user_id ? `quem recebe: ${name(u.debt.creditor_user_id)}` : `responsável: ${name(u.debt.responsible_user_id)}`}</div>
                 </div>
                 <div className="row-end"><Money cents={u.remainingCents} /></div>
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {ledger.byPerson.length > 0 && (
+        <section className="panel" aria-labelledby="entrevoces">
+          <h2 id="entrevoces">Entre vocês</h2>
+          <dl className="facts">
+            <div className="is-over"><dt>Você deve</dt><dd><Money cents={ledger.iOweCents} /></dd></div>
+            <div className="is-paid"><dt>Te devem</dt><dd><Money cents={ledger.owedToMeCents} /></dd></div>
+          </dl>
+          <ul className="list">
+            {ledger.byPerson.map((l) => (
+              <li key={l.userId}>
+                <div className="row-main">
+                  <span className="title">
+                    {l.netCents > 0 ? `${name(l.userId)} te deve` : l.netCents < 0 ? `Você deve a ${name(l.userId)}` : `Você e ${name(l.userId)} estão quites`}
+                  </span>
+                  {l.iOweCents > 0 && l.owesMeCents > 0 && (
+                    <div className="meta">
+                      Você deve <Money cents={l.iOweCents} /> e {name(l.userId)} te deve <Money cents={l.owesMeCents} />
+                    </div>
+                  )}
+                </div>
+                <div className="row-end"><Money cents={Math.abs(l.netCents)} /></div>
+              </li>
+            ))}
+          </ul>
+          <p className="small muted">Considera só dívidas em que quem recebe é alguém da família. Veja cada uma em <Link href={`${base}/dividas`}>Dívidas</Link>.</p>
         </section>
       )}
 
@@ -171,8 +206,8 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
         <section className="panel" aria-labelledby="pormembro">
           <h2 id="pormembro">Quanto cada pessoa ainda deve</h2>
           <ul className="list">
-            {s.byMember.map((b) => {
-              const max = Math.max(1, ...s.byMember.map((x) => x.owedCents));
+            {sAll.byMember.map((b) => {
+              const max = Math.max(1, ...sAll.byMember.map((x) => x.owedCents));
               return (
                 <li key={b.member.userId} style={{ display: "block" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
