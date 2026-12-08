@@ -1,6 +1,21 @@
 # Finanças em Família
 
-Aplicativo web para uma família organizar **dívidas compartilhadas, parcelas e pagamentos**: quem deve quanto, até quando e quanto ainda falta — com cada centavo explicado. Interface em português do Brasil, valores em reais (R$) e datas no fuso horário de cada pessoa.
+App web para famílias organizarem dívidas compartilhadas, parcelas e pagamentos, com a divisão explicada até o centavo. Next.js + Supabase + RLS.
+
+Mostra quem deve quanto, até quando e quanto ainda falta. Interface em português do Brasil, valores em reais (R$) e datas no fuso horário de cada pessoa.
+
+## Demonstração
+
+🔗 **Versão online:** [nosso-bolso-f55l.vercel.app](https://nosso-bolso-f55l.vercel.app) (exige criar uma conta)
+
+| Painel familiar | Detalhe da dívida |
+|---|---|
+| [PRINT PENDENTE: painel familiar] | [PRINT PENDENTE: detalhe da dívida] |
+
+Para ver o app com dados fictícios, rode-o localmente com o `supabase/seed.sql` (veja a seção de instalação) e entre com `ana.exemplo@exemplo.com` / `Exemplo123`. O seed é só para desenvolvimento: não rode em produção.
+
+<!-- Salve os prints em docs/screenshots/ e troque os marcadores acima por:
+![Painel familiar](docs/screenshots/painel.png) e ![Detalhe da dívida](docs/screenshots/divida.png) -->
 
 - Cadastro com confirmação de e-mail, login, logout e recuperação de senha
 - Famílias com administradores e membros; convites por e-mail ou link seguro; uma pessoa pode estar em várias famílias
@@ -199,3 +214,7 @@ Roteiro manual sugerido: criar conta → confirmar e-mail → criar família →
 10. Moedas além do real e famílias em fusos diferentes no mesmo relatório.
 11. Limite de taxa por usuário nas Server Actions (ex.: Upstash) e monitoramento de erros (Sentry).
 12. Fluxo controlado de expurgo de dados financeiros após prazo legal, com aprovação de administradores.
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE).
