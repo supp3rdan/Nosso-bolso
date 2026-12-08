@@ -8,6 +8,7 @@ Banco: PostgreSQL no Supabase. Migrações em `supabase/migrations/` (aplicadas 
 | `20261208000200_security.sql` | Funções auxiliares de acesso, RLS, privilégios, auditoria e bloqueio de exclusão |
 | `20261208000300_rpc.sql` | Operações transacionais (RPC) usadas pelo app |
 | `20261208000400_storage.sql` | Bucket privado de anexos e políticas do Supabase Storage |
+| `20261208000500_grants.sql` | Permissões explícitas nas tabelas (projetos Supabase recentes não as concedem automaticamente) |
 
 ## Regras gerais
 

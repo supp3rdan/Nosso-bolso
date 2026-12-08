@@ -49,10 +49,13 @@ export interface FamilyRow {
 export const requireFamily = cache(async (familyId: string) => {
   if (!UUID_RE.test(familyId)) notFound();
   const ctx = await requireUser();
-  const [{ data: membership }, { data: family }] = await Promise.all([
+  const [{ data: membership, error: e1 }, { data: family, error: e2 }] = await Promise.all([
     ctx.supabase.from("family_members").select("role").eq("family_id", familyId).eq("user_id", ctx.user.id).maybeSingle<{ role: "admin" | "member" }>(),
     ctx.supabase.from("families").select("id, name, timezone, insights_enabled, created_at").eq("id", familyId).maybeSingle<FamilyRow>(),
   ]);
+  // Erro de banco (ex.: permissão faltando) fica registrado nos logs da Vercel,
+  // em vez de virar um "não encontrado" silencioso.
+  if (e1 || e2) console.error("[requireFamily] falha ao ler a família", { familyId, e1, e2 });
   if (!membership || !family) notFound();
   return { ...ctx, family, role: membership.role, isAdmin: membership.role === "admin" };
 });

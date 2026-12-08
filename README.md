@@ -78,7 +78,7 @@ npm run dev                     # http://localhost:3000
 1. Crie um projeto em supabase.com (região São Paulo, se possível).
 2. **Aplique as migrações**, por um destes caminhos:
    - Supabase CLI: `npx supabase login`, `npx supabase link --project-ref SEU_REF`, `npx supabase db push`
-   - ou cole, em ordem, cada arquivo de `supabase/migrations/` no **SQL Editor** do painel.
+   - ou cole, em ordem, cada arquivo de `supabase/migrations/` (são 5) no **SQL Editor** do painel.
 3. (Opcional, só em desenvolvimento) rode `supabase/seed.sql` no SQL Editor para criar a família de exemplo. **Não rode em produção.**
 4. **Authentication → URL Configuration**: *Site URL* = `http://localhost:3000`; em *Redirect URLs* adicione `http://localhost:3000/auth/confirm`.
 5. **Authentication → Email Templates**: em *Confirm signup* e *Reset password*, cole o conteúdo de `supabase/templates/confirmacao.html` e `recuperacao.html` (ficam em português e usam o fluxo `token_hash`, que funciona mesmo se o link for aberto em outro navegador).

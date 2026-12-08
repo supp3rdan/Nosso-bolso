@@ -40,9 +40,10 @@ create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
 grant execute on function auth.uid() to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+-- Projetos Supabase recentes NÃO concedem acesso automático às tabelas novas
+-- (só às funções). O harness imita esse cenário mais restritivo: as migrações
+-- precisam conceder explicitamente tudo o que o app usa.
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 `;
 
 const MIGRATIONS_DIR = join(__dirname, "..", "..", "supabase", "migrations");
