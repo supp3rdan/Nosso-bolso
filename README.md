@@ -149,7 +149,7 @@ Confira antes que nenhum `.env*` (exceto `.env.example`) entrou no commit: `git 
 
 **Ambientes recomendados:** dois projetos Supabase (desenvolvimento e produção). Aplique as migrações nos dois (`supabase link` + `supabase db push` em cada um) e só rode o `seed.sql` no de desenvolvimento.
 
-Para e-mails do Supabase Auth em produção, configure um SMTP próprio em **Authentication → SMTP Settings** (o SMTP padrão tem limite baixo de envios).
+**Obrigatório em produção:** configure um SMTP próprio para os e-mails do Supabase Auth em **Authentication → Emails → SMTP Settings** (ex.: Resend: host `smtp.resend.com`, porta `465`, usuário `resend`, senha = sua API key). O SMTP padrão envia só ~2 e-mails por hora para o projeto inteiro; acima disso o cadastro falha com "muitas tentativas". Depois, aumente o limite em **Authentication → Rate Limits**.
 
 ## 6. Inteligência (machine learning) — o que existe e os limites
 

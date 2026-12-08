@@ -72,6 +72,7 @@ CI (`.github/workflows/ci.yml`) roda tipos + testes + build em todo push/PR. Rod
 | "Página não encontrada" logo após criar a família | Supabase novo não concede acesso automático a tabelas novas; RPC funcionava mas SELECT falhava | Toda tabela/visão nova recebe `grant` explícito (`20261208000500_grants.sql`). O harness de testes simula esse cenário restritivo. |
 | Link de convite saindo como `http://localhost:3000/...` | `NEXT_PUBLIC_SITE_URL` ausente na Vercel e fallback fixo em localhost | Usar `requestSiteUrl()` (`src/lib/env.ts`), que cai no endereço da requisição/Vercel. |
 | Membro enxergava dívidas de que não participa | RLS liberava leitura para toda a família | Visibilidade por `is_debt_involved`. Não voltar a usar `is_family_member` sozinho em políticas de dados de dívida. |
+| "Muitas tentativas" no primeiro cadastro de alguém | SMTP padrão do Supabase permite ~2 e-mails/hora para o projeto todo (`over_email_send_rate_limit`) | Produção precisa de SMTP próprio (ex.: Resend) em Authentication → Emails → SMTP e limite ajustado em Authentication → Rate Limits. No código, tratar `over_email_send_rate_limit` separado do 429 genérico. |
 
 ## Git e autoria
 

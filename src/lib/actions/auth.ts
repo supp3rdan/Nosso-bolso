@@ -5,6 +5,9 @@ import { zodFieldErrors, type ActionState } from "../errors";
 import { createClient } from "../supabase/server";
 import { emailSchema, passwordSchema, signInSchema, signUpSchema } from "../validation";
 
+const EMAIL_LIMIT_MESSAGE =
+  "Não conseguimos enviar o e-mail de confirmação agora porque o site atingiu o limite de envios. O problema é nosso, não seu: tente de novo mais tarde ou avise quem te convidou.";
+
 /** Só aceita caminhos internos, para não virar redirecionamento aberto. */
 function safeNext(value: FormDataEntryValue | null, fallback = "/familias") {
   const s = typeof value === "string" ? value : "";
@@ -27,6 +30,11 @@ export async function signUp(_: ActionState, form: FormData): Promise<ActionStat
   });
   if (error) {
     if (error.code === "weak_password") return { fieldErrors: { password: "Essa senha é fácil de adivinhar. Tente outra." }, data };
+    if (error.code === "over_email_send_rate_limit") {
+      // Limite de e-mails do PROJETO (SMTP padrão do Supabase: ~2/hora), não da pessoa.
+      console.error("[signUp] limite de envio de e-mails do Supabase atingido. Configure SMTP próprio.", error);
+      return { message: EMAIL_LIMIT_MESSAGE, data };
+    }
     if (error.status === 429) return { message: "Muitas tentativas. Aguarde alguns minutos e tente de novo.", data };
     console.error("[signUp]", error);
     return { message: "Não foi possível criar a conta agora. Tente de novo em instantes.", data };
@@ -59,9 +67,13 @@ export async function requestPasswordReset(_: ActionState, form: FormData): Prom
   const email = emailSchema.safeParse(form.get("email"));
   if (!email.success) return { fieldErrors: { email: email.error.issues[0].message }, data: { email: String(form.get("email") ?? "") } };
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(email.data, {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
     redirectTo: `${await requestSiteUrl()}/auth/confirm?next=/redefinir-senha`,
   });
+  if (error?.code === "over_email_send_rate_limit") {
+    console.error("[requestPasswordReset] limite de envio de e-mails do Supabase atingido. Configure SMTP próprio.", error);
+    return { message: EMAIL_LIMIT_MESSAGE, data: { email: email.data } };
+  }
   return { ok: true, message: "Se houver uma conta com esse e-mail, você vai receber um link para criar uma nova senha." };
 }
 
