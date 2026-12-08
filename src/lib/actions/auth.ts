@@ -1,6 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
-import { env } from "../env";
+import { requestSiteUrl } from "../env";
 import { zodFieldErrors, type ActionState } from "../errors";
 import { createClient } from "../supabase/server";
 import { emailSchema, passwordSchema, signInSchema, signUpSchema } from "../validation";
@@ -22,7 +22,7 @@ export async function signUp(_: ActionState, form: FormData): Promise<ActionStat
     password: parsed.data.password,
     options: {
       data: { full_name: parsed.data.fullName },
-      emailRedirectTo: `${env.siteUrl}/auth/confirm?next=${encodeURIComponent(next)}`,
+      emailRedirectTo: `${await requestSiteUrl()}/auth/confirm?next=${encodeURIComponent(next)}`,
     },
   });
   if (error) {
@@ -60,7 +60,7 @@ export async function requestPasswordReset(_: ActionState, form: FormData): Prom
   if (!email.success) return { fieldErrors: { email: email.error.issues[0].message }, data: { email: String(form.get("email") ?? "") } };
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(email.data, {
-    redirectTo: `${env.siteUrl}/auth/confirm?next=/redefinir-senha`,
+    redirectTo: `${await requestSiteUrl()}/auth/confirm?next=/redefinir-senha`,
   });
   return { ok: true, message: "Se houver uma conta com esse e-mail, você vai receber um link para criar uma nova senha." };
 }

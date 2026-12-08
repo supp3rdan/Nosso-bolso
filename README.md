@@ -139,7 +139,7 @@ Confira antes que nenhum `.env*` (exceto `.env.example`) entrou no commit: `git 
 | `NEXT_PUBLIC_SUPABASE_URL` | projeto de produção | projeto de desenvolvimento | pública |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | idem | idem | pública (protegida pelo RLS) |
 | `SUPABASE_SERVICE_ROLE_KEY` | idem | idem | **secreta**; marque como *Sensitive* |
-| `NEXT_PUBLIC_SITE_URL` | `https://seu-dominio` | URL do preview ou `http://localhost:3000` | usada nos links de convite |
+| `NEXT_PUBLIC_SITE_URL` | `https://seu-dominio` | opcional | domínio dos links de convite e e-mails; se faltar (ou for `localhost`), o site usa o endereço pelo qual está sendo acessado |
 | `CRON_SECRET` | valor aleatório (`openssl rand -hex 32`) | — | a Vercel envia no cron |
 | `RESEND_API_KEY`, `EMAIL_FROM` | opcional | opcional | e-mails de convite/aviso |
 

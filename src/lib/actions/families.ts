@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireFamily, requireUser, UUID_RE } from "../auth";
 import { sendEmail } from "../email";
-import { env } from "../env";
+import { requestSiteUrl } from "../env";
 import { friendlyError, zodFieldErrors, type ActionState } from "../errors";
 import { familySchema, inviteSchema } from "../validation";
 
@@ -25,7 +25,7 @@ export async function createInvite(_: ActionState, form: FormData): Promise<Acti
     .rpc("create_invitation", { p_family_id: family.id, p_email: email, p_role: parsed.data.role })
     .single<{ invitation_id: string; token: string }>();
   if (error || !data) return { message: friendlyError(error) };
-  const link = `${env.siteUrl}/convite/${data.token}`;
+  const link = `${await requestSiteUrl()}/convite/${data.token}`;
   let emailed = false;
   if (email) {
     emailed = await sendEmail(
