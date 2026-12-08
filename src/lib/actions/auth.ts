@@ -20,7 +20,7 @@ export async function signUp(_: ActionState, form: FormData): Promise<ActionStat
   if (!parsed.success) return { fieldErrors: zodFieldErrors(parsed.error.issues), data };
   const supabase = await createClient();
   const next = safeNext(form.get("next"));
-  const { error } = await supabase.auth.signUp({
+  const { data: signUpData, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
@@ -39,6 +39,8 @@ export async function signUp(_: ActionState, form: FormData): Promise<ActionStat
     console.error("[signUp]", error);
     return { message: "Não foi possível criar a conta agora. Tente de novo em instantes.", data };
   }
+  // Confirmação de e-mail desligada no Supabase: a conta já vem com sessão, entra direto.
+  if (signUpData.session) redirect(next);
   // Mesma resposta para e-mail novo ou já cadastrado (não revelamos quem tem conta).
   return { ok: true, message: `Quase lá! Enviamos um link de confirmação para ${parsed.data.email}. Abra o e-mail para ativar sua conta.` };
 }
