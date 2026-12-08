@@ -30,7 +30,7 @@ export function DebtForm({ familyId, members, currentUserId, today, insightsEnab
   const [creditor, setCreditor] = useState("");
   const [notes, setNotes] = useState("");
   const [responsible, setResponsible] = useState(currentUserId);
-  const [participants, setParticipants] = useState<string[]>(members.map((m) => m.userId));
+  const [participants, setParticipants] = useState<string[]>([currentUserId]);
   const [method, setMethod] = useState<SplitMethod>("equal");
   const [shares, setShares] = useState<Record<string, string>>({});
   const [percents, setPercents] = useState<Record<string, string>>({});
@@ -150,6 +150,7 @@ export function DebtForm({ familyId, members, currentUserId, today, insightsEnab
               <span>{m.name}{m.userId === currentUserId ? " (você)" : ""}</span>
             </label>
           ))}
+          <p className="hint">Só quem participa e quem faz o pagamento ao credor veem esta dívida. Os demais membros da família não a veem.</p>
           {e.participants && <p className="error">{e.participants}</p>}
         </fieldset>
         <fieldset>

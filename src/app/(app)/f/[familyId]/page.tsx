@@ -105,7 +105,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
 
       <section className="hero" aria-labelledby="saldo">
         <div>
-          <div className="hero-label" id="saldo">Saldo restante da família</div>
+          <div className="hero-label" id="saldo">Saldo restante das dívidas em que você está</div>
           <div className="hero-value money"><Money cents={s.remainingCents} /></div>
           <div className="progress" role="img" aria-label={`${Math.round(paidPct)}% do total já foi pago; ${Math.round(overPct)}% está atrasado.`}>
             <span className="p-paid" style={{ width: `${paidPct}%` }} />

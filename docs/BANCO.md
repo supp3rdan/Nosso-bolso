@@ -9,6 +9,8 @@ Banco: PostgreSQL no Supabase. Migrações em `supabase/migrations/` (aplicadas 
 | `20261208000300_rpc.sql` | Operações transacionais (RPC) usadas pelo app |
 | `20261208000400_storage.sql` | Bucket privado de anexos e políticas do Supabase Storage |
 | `20261208000500_grants.sql` | Permissões explícitas nas tabelas (projetos Supabase recentes não as concedem automaticamente) |
+| `20261208000600_debt_privacy.sql` | Cada dívida visível só para os envolvidos (`is_debt_involved`); criador e pagador precisam estar envolvidos |
+| `20261208000700_debt_privacy_storage.sql` | Anexos no Storage seguem a mesma regra |
 
 ## Regras gerais
 

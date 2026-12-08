@@ -14,14 +14,23 @@
 | `families` | membros | UPDATE só admin (`name`, `timezone`, `insights_enabled`) |
 | `family_members` | membros da mesma família | só via RPC |
 | `family_invitations` | admins da família, ou o convidado (mesmo e-mail) | só via RPC |
-| `debts`, `debt_participants`, `installments`, `payments` | membros | só via RPC (sem INSERT/UPDATE/DELETE para `authenticated`) |
-| `debt_attachments` | membros | INSERT por membro, com a dívida da mesma família |
-| `audit_log` | membros | ninguém (gatilhos); UPDATE/DELETE bloqueados até para o dono do banco |
+| `debts`, `debt_participants`, `installments`, `payments` | **só os envolvidos na dívida** (`is_debt_involved`) | só via RPC (sem INSERT/UPDATE/DELETE para `authenticated`) |
+| `debt_attachments` | só os envolvidos na dívida | INSERT por envolvido, com a dívida da mesma família |
+| `audit_log` | membros; linhas de dívida/parcela/pagamento só para os envolvidos naquela dívida | ninguém (gatilhos); UPDATE/DELETE bloqueados até para o dono do banco |
 | `notifications` | só as próprias | UPDATE só `read_at` |
 | `notification_preferences` | só as próprias | INSERT/UPDATE só as próprias |
-| `storage.objects` (`debt-attachments`) | membros da família da pasta | INSERT por membros, na pasta de uma dívida da família |
+| `storage.objects` (`debt-attachments`) | envolvidos na dívida da pasta | INSERT por envolvidos, na pasta de uma dívida da família |
 
 As funções `is_family_member`, `is_family_admin`, `shares_family_with` e `current_user_email` são `SECURITY DEFINER` com `search_path = ''` para evitar recursão de RLS e sequestro de `search_path`. O papel `anon` não tem acesso a nenhuma tabela nem função.
+
+## Privacidade das dívidas dentro da família
+
+Cada dívida só é visível para as pessoas **envolvidas**: quem faz o pagamento ao credor (`responsible_user_id`) e quem está na divisão (`debt_participants`, inclusive quem teve a parte zerada depois), desde que ainda sejam membros. Ser administrador **não** dá acesso a dívidas alheias. Ex.: família com A, B e C, dívida entre A e B: C não vê a dívida, as parcelas, os pagamentos, os anexos, os saldos nem o histórico dela.
+
+- Regra central: função `public.is_debt_involved(debt_id)` (migração `20261208000600_debt_privacy.sql`), usada pelo RLS e por `_lock_debt` (portanto por todas as RPCs de dívida e pagamento).
+- Quem cria a dívida precisa estar envolvido (gatilho `debt_creator_involved`); quem paga também (gatilho `payment_payer_involved`).
+- Painel, relatórios, exportações e sugestões leem pelo cliente do usuário, então mostram só as dívidas que ele vê. O cron (chave de serviço) só avisa os envolvidos.
+- Testes: `tests/db/privacy.test.ts`.
 
 ## Como os testes provam o isolamento
 
@@ -35,7 +44,7 @@ As funções `is_family_member`, `is_family_admin`, `shares_family_with` e `curr
 
 Um teste de controle (feito durante o desenvolvimento) desligou o RLS de propósito e confirmou que o mesmo tipo de consulta passa a vazar dados — ou seja, os testes realmente detectam a falha.
 
-Para conferir num projeto Supabase real, entre com duas contas de famílias diferentes e tente, no console do navegador, `await supabase.from('debts').select('*')`: só aparecem as dívidas da sua família.
+Para conferir num projeto Supabase real, entre com duas contas de famílias diferentes e tente, no console do navegador, `await supabase.from('debts').select('*')`: só aparecem as dívidas da sua família em que você está envolvido.
 
 ## Integridade financeira
 

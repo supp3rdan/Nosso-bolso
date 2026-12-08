@@ -42,7 +42,14 @@ export async function createDebt(_: ActionState, form: FormData): Promise<Action
   if (!parsed.success) return { fieldErrors: zodFieldErrors(parsed.error.issues), message: "Confira os campos destacados." };
   const input = parsed.data;
 
-  const { supabase, family } = await requireFamily(input.familyId);
+  const { supabase, family, user } = await requireFamily(input.familyId);
+  // Privacidade: a dívida só é visível para os envolvidos (o banco também confere).
+  if (input.responsibleUserId !== user.id && !input.participants.includes(user.id)) {
+    return {
+      fieldErrors: { participants: "Inclua você na divisão ou como quem faz o pagamento: só as pessoas envolvidas veem a dívida." },
+      message: "Confira os campos destacados.",
+    };
+  }
   const members = await loadMembers(supabase, family.id);
   const names = Object.fromEntries(members.map((m) => [m.userId, m.name]));
   if (!input.participants.every((id) => id in names) || !(input.responsibleUserId in names)) {
