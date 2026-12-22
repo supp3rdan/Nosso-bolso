@@ -10,12 +10,11 @@ Mostra quem deve quanto, até quando e quanto ainda falta. Interface em portugu�
 
 | Painel familiar | Detalhe da dívida |
 |---|---|
-| [PRINT PENDENTE: painel familiar] | [PRINT PENDENTE: detalhe da dívida] |
+| ![Painel familiar com saldo restante, valores pagos, pendentes e atrasados, e a lista de parcelas atrasadas](docs/screenshots/painel.png) | ![Detalhe de uma dívida dividida em partes iguais, com quanto cada pessoa já pagou e quanto falta](docs/screenshots/divida.png) |
 
 Para ver o app com dados fictícios, rode-o localmente com o `supabase/seed.sql` (veja a seção de instalação) e entre com `ana.exemplo@exemplo.com` / `Exemplo123`. O seed é só para desenvolvimento: não rode em produção.
 
-<!-- Salve os prints em docs/screenshots/ e troque os marcadores acima por:
-![Painel familiar](docs/screenshots/painel.png) e ![Detalhe da dívida](docs/screenshots/divida.png) -->
+<sub>Prints do app rodando localmente com os dados fictícios do seed.</sub>
 
 - Cadastro com confirmação de e-mail, login, logout e recuperação de senha
 - Famílias com administradores e membros; convites por e-mail ou link seguro; uma pessoa pode estar em várias famílias
